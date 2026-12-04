@@ -1,0 +1,1129 @@
+---
+title: "REGRESIÓN LINEAL SIMPLE"
+subtitle: "TALLER 1"
+author: 
+  - name: Luis Campos<br>Juanita Cantor<br>Isabelina Herrera<br>Yuly Ortiz
+    affiliation: "Escuela Superior de Administravion Pública - ESAP"
+    affiliation-url: "https://www.esap.edu.co/"
+date: today
+lang: es
+title-block-banner: "#98b6ed"
+
+format:
+  html:
+    page-layout: full
+    fontsize: 14pt
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: true
+    code-fold: true
+    code-summary: "Ver código"
+    theme: dark
+    highlight-style: monokai
+    html-math-method: katex
+    smooth-scroll: true
+    link-external-newwindow: true
+    code-overflow: scroll
+    favicon: favicon.ico
+    css: estilos.css
+    
+editor: visual
+
+knitr:
+  opts_chunk:
+    message: false
+    warning: false
+    fig.align: center
+    fig.width: 6
+    fig.height: 6
+    out.width: "70%"
+---
+
+```{=html}
+<div style="position:absolute; top:10px; right:10px;">
+<img src="Logo_Esap.png" width="170">
+</div>
+```
+
+```{=html}
+<style>
+body{
+  background-color:#FFFFFF;
+  font-size:130%;
+  text-align:justify;
+}
+</style>
+```
+
+# .Cargar paquetes
+
+```{r}
+ipak <- function(pkg){
+
+  options(repos = c(CRAN="https://cloud.r-project.org"))
+
+  new.pkg <- pkg[!(pkg %in% rownames(installed.packages()))]
+
+  if(length(new.pkg)) install.packages(new.pkg, dependencies = TRUE)
+
+  invisible(lapply(pkg, function(p)
+    suppressPackageStartupMessages(library(p, character.only = TRUE))
+  ))
+}
+
+packages <- c("tidyverse","kableExtra","psych","readxl")
+
+ipak(packages)
+
+```
+
+# Introducción
+
+La regresión lineal simple es una técnica estadística que permite estudiar y cuantificar la relación lineal entre dos variables cuantitativas. Se utiliza para explicar el comportamiento promedio de una variable de interés a partir de otra y, bajo condiciones apropiadas, realizar predicciones.
+
+En la Administración Pública puede emplearse, por ejemplo, para analizar la relación entre las horas de capacitación de los servidores públicos y el número de trámites atendidos; entre la inversión en mantenimiento vial y el tiempo promedio de desplazamiento; o entre el gasto en programas sociales y determinados indicadores de cobertura.
+
+La regresión identifica asociaciones condicionadas por el modelo y los datos disponibles. Por sí sola, no demuestra que una variable cause cambios en otra. Para formular conclusiones causales se requiere un diseño de investigación y supuestos adicionales que permitan descartar explicaciones alternativas.
+
+## .Objetivos de aprendizaje
+
+Al finalizar el estudio, el estudiante estará en capacidad de:
+
+- Definir la regresión lineal simple y reconocer sus componentes.
+- Diferenciar el modelo poblacional del modelo estimado.
+- Estimar e interpretar los coeficientes mediante mínimos cuadrados ordinarios.
+- Interpretar el coeficiente de determinación y las pruebas de significancia.
+- Identificar y evaluar los supuestos del modelo y de sus errores.
+- Examinar los residuos mediante métodos gráficos y pruebas estadísticas.
+- Reconocer observaciones atípicas e influyentes.
+- Comunicar resultados en el contexto de la gestión pública utilizando R.
+
+# .Conceptos fundamentales
+
+- **Variable dependiente e independiente**
+
+En la regresión lineal simple se estudia la relación entre dos variables cuantitativas:
+
+- **Variable dependiente (Y):** variable cuyo comportamiento se desea explicar o predecir. También se denomina respuesta.
+- **Variable independiente (X):** variable utilizada como explicativa o predictora.
+
+Ejemplo en Administración Pública:
+
+| Variable | Descripción | Función |
+|------------------------|------------------------|------------------------|
+| Horas de capacitación por funcionario | Promedio de horas de formación recibidas | Independiente (X) |
+| Trámites mensuales por funcionario | Promedio de trámites gestionados | Dependiente (Y) |
+
+La elección de las variables debe responder a una pregunta de investigación y a una justificación conceptual. No basta con que dos variables estén correlacionadas para afirmar que una explica causalmente a la otra.
+
+**Modelo de regresión lineal simple**
+
+El modelo poblacional se expresa como:
+
+$$
+Y_i = \beta_0 + \beta_1 X_i + \varepsilon_i
+$$
+
+Donde:
+
+- $Y_i$: valor de la variable dependiente para la observación $i$.
+- $X_i$: valor de la variable independiente para la observación $i$.
+- $\beta_0$: intercepto poblacional.
+- $\beta_1$: pendiente poblacional.
+- $\varepsilon_i$: término de error aleatorio, que recoge factores no incluidos en el modelo.
+- $i$: identifica cada unidad de análisis, desde 1 hasta $n$.
+
+El término de error representa la diferencia entre el valor observado y la parte sistemática del modelo. Puede recoger variables omitidas, errores de medición, factores aleatorios y otras fuentes de variación.
+
+**Modelo estimado**
+
+Como generalmente no se dispone de toda la población, los parámetros se estiman a partir de una muestra. La ecuación estimada es:
+
+$$
+\hat{Y}_i = b_0 + b_1 X_i
+$$
+
+Donde $b_0$ y $b_1$ son estimaciones muestrales de los parámetros poblacionales.
+
+El valor estimado o predicho para una observación es $\hat{Y}_i$. El residuo es:
+
+$$
+e_i = Y_i - \hat{Y}_i
+$$
+
+Es importante distinguir el **error** poblacional $\varepsilon_i$, que no se observa directamente, del **residuo** $e_i$, que se calcula después de estimar el modelo.
+
+# .Interpretación de los parámetros
+
+**Intercepto (**$\beta_0$)
+
+Representa el valor esperado de $Y$ cuando $X=0$:
+
+$$
+E(Y\mid X=0)=\beta_0
+$$
+
+En el ejemplo, el intercepto representa el número promedio estimado de trámites mensuales por funcionario cuando las horas de capacitación son cero.
+
+Su interpretación debe hacerse con precaución. Si $X=0$ no es un valor observado o razonable en el contexto, el intercepto puede no tener una interpretación práctica relevante.
+
+**Pendiente (**$\beta_1$)
+
+Representa el cambio promedio esperado en $Y$ ante un incremento de una unidad en $X$:
+
+$$
+\beta_1 = \frac{\partial E(Y\mid X)}{\partial X}
+$$
+
+- Si $\beta_1>0$, la relación estimada es positiva.
+- Si $\beta_1<0$, la relación estimada es negativa.
+- Si $\beta_1=0$, el modelo no presenta una pendiente lineal poblacional distinta de cero.
+
+En el ejemplo, una pendiente de 2,8 indicaría que una hora adicional de capacitación se asocia con un aumento promedio estimado de 2,8 trámites mensuales por funcionario, dentro del rango de horas estudiado.
+
+La pendiente describe una asociación lineal promedio. No debe interpretarse automáticamente como efecto causal.
+
+# .Estimación por mínimos cuadrados ordinarios (MCO)
+
+El método de mínimos cuadrados ordinarios selecciona los coeficientes que minimizan la suma de los cuadrados de los residuos:
+
+$$
+SCE = \sum_{i=1}^{n}(Y_i-\hat{Y}_i)^2
+$$
+
+En regresión lineal simple, las estimaciones son:
+
+$$
+b_1 =
+\frac{\sum_{i=1}^{n}(X_i-\bar X)(Y_i-\bar Y)}
+{\sum_{i=1}^{n}(X_i-\bar X)^2}
+$$
+
+$$
+b_0 = \bar Y-b_1\bar X
+$$
+
+Donde $\bar X$ y $\bar Y$ son las medias muestrales.
+
+La recta estimada pasa por el punto $(\bar X,\bar Y)$. Si existe variación en $X$, las estimaciones MCO son únicas.
+
+**Ejemplo de aplicación**
+
+Una alcaldía desea estudiar si la capacitación de sus funcionarios está asociada con la productividad en la atención de trámites. Se seleccionan 100 municipios y se registra el promedio de horas de capacitación por funcionario y el promedio de trámites mensuales gestionados por funcionario.
+
+Supóngase que la estimación produce:
+
+$$
+\widehat{Trámites}=35,24+2,83(Capacitación)
+$$
+
+Interpretación:
+
+- El intercepto estimado es 35,24 trámites cuando la capacitación es cero; debe valorarse si ese punto tiene sentido dentro del contexto.
+- La pendiente estimada es 2,83. Por cada hora adicional de capacitación, el número promedio estimado de trámites mensuales aumenta en 2,83.
+- La interpretación es válida como descripción del patrón lineal dentro del rango de los datos, no como garantía de un efecto causal.
+
+**Descomposición de la variabilidad y bondad de ajuste**
+
+La variabilidad total de $Y$ puede descomponerse en variación explicada por el modelo y variación residual:
+
+$$
+SCT = SCE_{modelo} + SCR
+$$
+
+Con la notación habitual:
+
+$$
+SCT=\sum_{i=1}^{n}(Y_i-\bar Y)^2
+$$
+
+$$
+SC_{Reg}=\sum_{i=1}^{n}(\hat Y_i-\bar Y)^2
+$$
+
+$$
+SC_{Res}=\sum_{i=1}^{n}(Y_i-\hat Y_i)^2
+$$
+
+Por tanto:
+
+$$
+SCT=SC_{Reg}+SC_{Res}
+$$
+
+**Coeficiente de determinación (**$R^2$)
+
+El coeficiente de determinación mide la proporción de la variabilidad muestral de $Y$ que queda explicada por la recta de regresión:
+
+$$
+R^2=\frac{SC_{Reg}}{SCT}
+=1-\frac{SC_{Res}}{SCT}
+$$
+
+En regresión lineal simple con intercepto, $R^2$ coincide con el cuadrado de la correlación de Pearson entre $X$ y $Y$.
+
+Su valor se encuentra entre 0 y 1 en el caso usual con intercepto:
+
+- Un $R^2$ cercano a 0 indica que la recta explica una proporción pequeña de la variabilidad muestral de $Y$.
+- Un $R^2$ cercano a 1 indica que la recta explica una proporción alta de esa variabilidad.
+
+Un $R^2$ elevado no demuestra que el modelo sea correcto, que los supuestos se cumplan o que exista causalidad. Tampoco un $R^2$ bajo implica necesariamente que la variable explicativa carezca de importancia.
+
+# .Pruebas de significancia estadística
+
+Las pruebas de hipótesis permiten evaluar si la relación lineal estimada es compatible con una pendiente poblacional igual a cero.
+
+**Prueba t para la pendiente**
+
+Las hipótesis son:
+
+$$
+H_0:\beta_1=0
+$$
+
+$$
+H_1:\beta_1\ne 0
+$$
+
+El estadístico de prueba es:
+
+$$
+t=\frac{b_1-0}{SE(b_1)}
+$$
+
+En el modelo simple, los grados de libertad son $n-2$. El error estándar de la pendiente depende de la variabilidad residual y de la dispersión de $X$:
+
+$$
+SE(b_1)=\sqrt{\frac{MSE}{\sum(X_i-\bar X)^2}}
+$$
+
+Donde:
+
+$$
+MSE=\frac{SC_{Res}}{n-2}
+$$
+
+Con un nivel de significancia $\alpha=0,05$:
+
+- Si el valor p es menor que 0,05, se rechaza $H_0$.
+- Si el valor p es igual o mayor que 0,05, no se rechaza $H_0$.
+
+No rechazar la hipótesis nula no equivale a demostrar que la pendiente sea exactamente cero.
+
+**Prueba F para el modelo**
+
+En regresión lineal simple, la prueba F global contrasta:
+
+$$
+H_0:\beta_1=0
+\qquad
+H_1:\beta_1\ne 0
+$$
+
+El estadístico es:
+
+$$
+F=\frac{MS_{Reg}}{MSE}
+$$
+
+En este modelo, la prueba F global y la prueba t bilateral de la pendiente conducen a la misma conclusión, y se cumple $F=t^2$.
+
+**Intervalo de confianza para la pendiente**
+
+Un intervalo de confianza de nivel $100(1-\alpha)\%$ para la pendiente es:
+
+$$
+b_1 \pm t_{1-\alpha/2,n-2}SE(b_1)
+$$
+
+Si el intervalo no contiene el cero, la pendiente es estadísticamente significativa en la prueba bilateral correspondiente.
+
+La significancia estadística debe interpretarse junto con la magnitud del coeficiente, su intervalo de confianza y su importancia práctica para la gestión pública.
+
+# .Supuestos del modelo de regresión lineal
+
+Los supuestos permiten establecer las condiciones bajo las cuales las estimaciones, los errores estándar, las pruebas y los intervalos de confianza tienen las propiedades esperadas. Es importante distinguir los supuestos necesarios para la insesgadez de MCO de los que permiten realizar inferencia exacta en muestras pequeñas.
+
+**Linealidad en los parámetros y forma funcional adecuada**
+
+El modelo supone que la media condicional de $Y$ puede representarse mediante una función lineal de $X$:
+
+$$
+E(Y_i\mid X_i)=\beta_0+\beta_1X_i
+$$
+
+Esto no significa que todas las relaciones del mundo real deban ser lineales. Significa que la forma lineal debe ser una aproximación razonable para el rango estudiado.
+
+**Ejemplo público:** si se estudia la relación entre inversión en mantenimiento vial y reducción del tiempo de desplazamiento, debe analizarse si el cambio promedio en el tiempo es aproximadamente constante por unidad de inversión. Puede existir una relación no lineal o un punto de saturación.
+
+**Cómo evaluarlo:**
+
+- Diagrama de dispersión de $X$ frente a $Y$ con recta ajustada.
+- Gráfico de residuos frente a valores ajustados.
+- Gráfico de residuos frente a $X$.
+- Métodos de diagnóstico de especificación, utilizados como evidencia complementaria.
+
+Un patrón curvo en los residuos puede indicar que la forma lineal es inadecuada. En ese caso, se puede estudiar una transformación o un modelo con términos no lineales, siempre con justificación sustantiva.
+
+**Media condicional del error igual a cero y exogeneidad**
+
+El supuesto central para que MCO estime correctamente la relación condicional es:
+
+$$
+E(\varepsilon_i\mid X_i)=0
+$$
+
+Significa que, para cada valor de $X$, el promedio de los factores no observados incluidos en el error es cero. En términos intuitivos, los factores omitidos no deben estar sistemáticamente relacionados con $X$ de una manera que distorsione la pendiente.
+
+**Ejemplo público:** al analizar capacitación y productividad, la motivación, la experiencia, la disponibilidad de equipos y la complejidad de los trámites podrían influir en la productividad. Si estos factores también están relacionados con las horas de capacitación y no se consideran adecuadamente, la asociación estimada puede estar sesgada.
+
+Este supuesto no se comprueba con una prueba simple aplicada a los residuos. Requiere conocimiento del contexto, buen diseño de investigación, selección razonada de variables y, cuando se busca causalidad, estrategias de identificación apropiadas.
+
+**Independencia de los errores**
+
+En observaciones distintas, los errores no deben presentar dependencia sistemática. Una expresión habitual es:
+
+$$
+Cov(\varepsilon_i,\varepsilon_j\mid X)=0
+\quad \text{para } i\ne j
+$$
+
+Este supuesto puede ser problemático cuando los datos tienen una estructura temporal, espacial o de agrupación.
+
+**Ejemplo público:** los datos mensuales de una misma alcaldía pueden presentar dependencia temporal. Asimismo, los funcionarios de una misma entidad pueden compartir condiciones institucionales y, por tanto, sus resultados no ser independientes.
+
+**Cómo evaluarlo:**
+
+- Revisar el diseño de muestreo y el orden temporal o espacial de las observaciones.
+- Graficar residuos según el tiempo o el orden de recolección cuando ese orden tenga significado.
+- Utilizar la estadística de Durbin-Watson como diagnóstico de autocorrelación de primer orden en contextos apropiados.
+
+La estadística de Durbin-Watson se expresa como:
+
+$$
+DW=\frac{\sum_{t=2}^{n}(e_t-e_{t-1})^2}
+{\sum_{t=1}^{n}e_t^2}
+$$
+
+Su valor suele estar entre 0 y 4. Un valor cercano a 2 es compatible con ausencia de autocorrelación de primer orden; valores menores pueden sugerir autocorrelación positiva y valores mayores, negativa. Su interpretación depende de la estructura y el orden de los datos. No es una prueba general de independencia para cualquier muestra transversal.
+
+Si hay dependencia por municipio, entidad, periodo o región, puede ser necesario utilizar errores estándar robustos o agrupados, modelos multinivel o modelos específicos para datos temporales o espaciales.
+
+**Homocedasticidad**
+
+El supuesto de homocedasticidad establece que la varianza condicional del error es constante para todos los valores de $X$:
+
+$$
+Var(\varepsilon_i\mid X_i)=\sigma^2
+$$
+
+Esto significa que la dispersión de los errores alrededor de la recta de regresión se mantiene aproximadamente constante.
+
+**Ejemplo público:** al estudiar el gasto de los municipios y la cobertura de un programa, podría ocurrir que los municipios grandes presenten una variabilidad mucho mayor que los pequeños. Esa situación puede producir heterocedasticidad.
+
+**Cómo evaluarla:**
+
+- Gráfico de residuos frente a valores ajustados.
+- Gráfico de residuos frente a la variable explicativa.
+- Prueba de Breusch-Pagan.
+- Prueba de White, cuando sea pertinente.
+
+En el gráfico de residuos, una dispersión aproximadamente uniforme alrededor de cero es compatible con homocedasticidad. Una forma de embudo o una variación sistemática de la amplitud puede sugerir heterocedasticidad.
+
+**Prueba de Breusch-Pagan**
+
+Hipótesis:
+
+$$
+H_0:\text{varianza constante}
+$$
+
+$$
+H_1:\text{la varianza depende de una o más variables}
+$$
+
+Criterio orientativo con $\alpha=0,05$:
+
+- $p>0,05$: no se rechaza la hipótesis de homocedasticidad.
+- $p\leq0,05$: se rechaza la hipótesis de homocedasticidad; hay evidencia de heterocedasticidad.
+
+La prueba puede tener poca potencia en muestras pequeñas o ante ciertas formas de heterocedasticidad. Por eso debe complementarse con gráficos.
+
+La heterocedasticidad no necesariamente sesga los coeficientes MCO bajo exogeneidad, pero hace que los errores estándar convencionales puedan ser incorrectos. Una alternativa frecuente es utilizar errores estándar robustos a heterocedasticidad.
+
+**Normalidad de los errores**
+
+Para la inferencia exacta en muestras pequeñas bajo el modelo clásico se suele asumir:
+
+$$
+\varepsilon_i\mid X_i \sim N(0,\sigma^2)
+$$
+
+La normalidad se refiere a la distribución condicional de los errores, no a que las variables $X$ o $Y$ deban ser normales.
+
+En la práctica, los errores no se observan directamente. Por ello, se estudia la distribución de los residuos como aproximación diagnóstica.
+
+**Cómo evaluarla:**
+
+- Histograma de los residuos.
+- Gráfico Q-Q normal.
+- Prueba de Shapiro-Wilk.
+
+**Prueba de Shapiro-Wilk**
+
+Hipótesis:
+
+$$
+H_0:\text{los errores siguen una distribución normal}
+$$
+
+$$
+H_1:\text{los errores no siguen una distribución normal}
+$$
+
+Criterio orientativo con $\alpha=0,05$:
+
+- $p>0,05$: no se rechaza la hipótesis de normalidad.
+- $p\leq0,05$: se rechaza la hipótesis de normalidad.
+
+No rechazar normalidad no significa demostrar que los errores sean normales. Además, en muestras grandes, pequeñas desviaciones pueden resultar estadísticamente significativas. Por eso es importante observar el gráfico Q-Q y el contexto de los datos.
+
+La normalidad no es necesaria para que MCO sea insesgado bajo exogeneidad. Es especialmente relevante para la distribución exacta de las pruebas t y F en muestras pequeñas. En muestras grandes, la inferencia puede apoyarse en aproximaciones asintóticas, siempre que se cumplan las condiciones pertinentes.
+
+**Variabilidad de la variable independiente**
+
+La variable $X$ debe presentar variación en la muestra:
+
+$$
+\sum_{i=1}^{n}(X_i-\bar X)^2>0
+$$
+
+Si todos los valores de $X$ son iguales, no es posible estimar una pendiente. Además, una variación muy pequeña de $X$ puede producir estimaciones imprecisas.
+
+**Ausencia de observaciones excesivamente influyentes**
+
+Una observación atípica puede tener un residuo grande, pero no necesariamente influir mucho en la pendiente. Una observación influyente es aquella que puede modificar considerablemente los coeficientes estimados al incluirla o excluirla.
+
+Se recomienda examinar:
+
+- Residuos estudentizados.
+- Valores de apalancamiento (*leverage*).
+- Distancia de Cook.
+
+La distancia de Cook resume cuánto cambiarían los valores ajustados al retirar una observación. Valores relativamente altos deben investigarse, pero ningún umbral aislado justifica eliminar un dato automáticamente.
+
+# ,Resumen de los supuestos y diagnósticos
+
+| Supuesto o condición | Herramienta de diagnóstico | Qué se busca |
+|------------------------|------------------------|------------------------|
+| Linealidad | Dispersión y residuos vs. ajustados | Ausencia de curvatura sistemática |
+| Exogeneidad | Diseño y conocimiento del contexto | Ausencia de relación sistemática entre X y factores del error |
+| Independencia | Diseño, secuencia temporal y DW cuando aplica | Ausencia de dependencia de los errores |
+| Homocedasticidad | Residuos vs. ajustados y Breusch-Pagan | Dispersión aproximadamente constante |
+| Normalidad | Q-Q, histograma y Shapiro-Wilk | Residuos aproximadamente normales |
+| Variación en X | Estadísticos descriptivos | Valores de X no constantes |
+| Influencia | Leverage y distancia de Cook | Ausencia de observaciones que dominen el ajuste |
+
+**Advertencia:** no existe una única prueba que certifique que un modelo cumple todos los supuestos. El diagnóstico debe combinar gráficos, pruebas, conocimiento del proceso de generación de los datos y revisión de la calidad de la información.
+
+# .Aplicación práctica en R
+
+A continuación se presenta un ejercicio reproducible con datos simulados en el contexto de la Administración Pública. La simulación se utiliza para ilustrar el procedimiento; no representa datos oficiales ni garantiza que todos los conjuntos de datos reales cumplan los supuestos.
+
+**Generación de los datos**
+
+```{r}
+# Instalar una sola vez si es necesario:
+# install.packages(c("tidyverse", "lmtest", "car", "broom"))
+
+library(tidyverse)
+library(lmtest)
+library(car)
+library(broom)
+
+set.seed(123)
+
+n <- 100
+
+datos <- tibble(
+  horas_capacitacion = runif(n, 4, 20),
+  tramites_mensuales = 35 +
+    2.8 * horas_capacitacion +
+    rnorm(n, mean = 0, sd = 4)
+)
+
+glimpse(datos)
+summary(datos)
+```
+
+**Diagrama de dispersión**
+
+```{r}
+ggplot(datos,
+       aes(x = horas_capacitacion,
+           y = tramites_mensuales)) +
+  geom_point(color = "#2364AA", size = 2.5, alpha = 0.75) +
+  geom_smooth(method = "lm", se = TRUE,
+              color = "#D1495B", fill = "#F4A6A6") +
+  labs(
+    title = "Capacitación y productividad administrativa",
+    subtitle = "Relación entre horas de capacitación y trámites mensuales",
+    x = "Horas de capacitación por funcionario",
+    y = "Trámites mensuales por funcionario"
+  ) +
+  theme_minimal()
+```
+
+El diagrama permite examinar la dirección, la forma y la intensidad visual de la asociación. La banda representa un intervalo de confianza de la media estimada, no un intervalo de predicción individual.
+
+**Estimación del modelo**
+
+```{r}
+modelo <- lm(tramites_mensuales ~ horas_capacitacion,
+             data = datos)
+
+summary(modelo)
+```
+
+La salida incluye los coeficientes estimados, errores estándar, estadísticos t, valores p, coeficiente de determinación y prueba F global.
+
+Para extraer los coeficientes:
+
+```{r}
+coeficientes <- tidy(modelo)
+coeficientes
+```
+
+Para obtener un resumen de ajuste:
+
+```{r}
+glance(modelo)
+```
+
+**Interpretación de la ecuación**
+
+```{r}
+b0 <- coef(modelo)[1]
+b1 <- coef(modelo)[2]
+
+cat("Ecuación estimada:\n")
+cat("Y =", round(b0, 3), "+",
+    round(b1, 3), "* X\n")
+```
+
+El intercepto indica el valor estimado de trámites cuando las horas de capacitación son cero. La pendiente representa el cambio promedio estimado en los trámites mensuales por cada hora adicional de capacitación.
+
+**Gráficos de diagnóstico**
+
+```{r}
+# Cuatro gráficos diagnósticos básicos de lm()
+par(mfrow = c(2, 2))
+plot(modelo)
+par(mfrow = c(1, 1))
+```
+
+Los cuatro gráficos habituales permiten revisar:
+
+1.  Residuos frente a valores ajustados: linealidad y dispersión constante.
+2.  Gráfico Q-Q: normalidad aproximada de los residuos.
+3.  Escala-localización: homogeneidad de la dispersión.
+4.  Residuos frente a leverage: observaciones potencialmente influyentes.
+
+**Gráfico de residuos frente a valores ajustados con ggplot2**
+
+```{r}
+diagnostico <- augment(modelo)
+
+ggplot(diagnostico,
+       aes(x = .fitted, y = .resid)) +
+  geom_point(color = "#2364AA", alpha = 0.75) +
+  geom_hline(yintercept = 0, linetype = "dashed",
+             color = "#D1495B") +
+  geom_smooth(method = "loess", se = FALSE,
+              color = "darkgreen") +
+  labs(
+    title = "Residuos frente a valores ajustados",
+    x = "Valores ajustados",
+    y = "Residuos"
+  ) +
+  theme_minimal()
+```
+
+Se espera que los residuos se distribuyan alrededor de cero sin una estructura curva ni una variación sistemática de su dispersión.
+
+**Gráfico Q-Q**
+
+```{r}
+ggplot(diagnostico,
+       aes(sample = .std.resid)) +
+  stat_qq(color = "#2364AA") +
+  stat_qq_line(color = "#D1495B") +
+  labs(
+    title = "Gráfico Q-Q de los residuos estudentizados",
+    x = "Cuantiles teóricos",
+    y = "Cuantiles observados"
+  ) +
+  theme_minimal()
+```
+
+Si los puntos siguen aproximadamente la línea de referencia, el patrón es compatible con normalidad. Desviaciones marcadas, especialmente en las colas, pueden indicar asimetría o colas pesadas.
+
+# .Pruebas estadísticas de los supuestos en R
+
+**Normalidad: Shapiro-Wilk**
+
+```{r}
+shapiro.test(residuals(modelo))
+```
+
+Interpretación:
+
+- Si $p>0,05$, no se rechaza la hipótesis de normalidad.
+- Si $p\leq0,05$, se rechaza la hipótesis de normalidad.
+
+La prueba debe interpretarse junto con el gráfico Q-Q y el tamaño de muestra.
+
+**Homocedasticidad: Breusch-Pagan**
+
+```{r}
+bptest(modelo)
+```
+
+Interpretación:
+
+- Si $p>0,05$, no se encuentra evidencia suficiente de heterocedasticidad.
+- Si $p\leq0,05$, existe evidencia de varianza no constante.
+
+**Independencia: Durbin-Watson**
+
+```{r}
+dwtest(modelo)
+```
+
+Esta prueba es pertinente principalmente cuando las observaciones tienen un orden temporal significativo. En una muestra transversal de municipios, el orden arbitrario de las filas no permite establecer independencia mediante Durbin-Watson. La independencia debe justificarse desde el diseño de muestreo y la estructura de los datos.
+
+**Linealidad: componente gráfico y prueba complementaria**
+
+```{r}
+car::crPlots(modelo)
+```
+
+Los gráficos de residuos y los gráficos de componente-residuo pueden ayudar a detectar patrones no lineales. En un modelo con un único predictor, la inspección de la dispersión y de los residuos frente a los ajustados es especialmente importante.
+
+También puede utilizarse una prueba de especificación como Rainbow:
+
+```{r}
+lmtest::raintest(modelo)
+```
+
+La prueba Rainbow es un diagnóstico complementario de especificación lineal; no debe considerarse una demostración definitiva de linealidad.
+
+**Observaciones influyentes**
+
+```{r}
+# Distancia de Cook
+cooks <- cooks.distance(modelo)
+
+plot(cooks,
+     type = "h",
+     main = "Distancia de Cook",
+     ylab = "Distancia de Cook",
+     xlab = "Observación")
+
+abline(h = 4/n, col = "red", lty = 2)
+```
+
+La línea $4/n$ es una regla orientativa para identificar observaciones que merecen revisión. No es una regla automática para eliminar casos. Se debe comprobar si hay errores de digitación, circunstancias especiales o unidades legítimamente diferentes.
+
+# .¿Qué hacer cuando no se cumplen los supuestos?
+
+| Problema detectado | Alternativas de análisis |
+|------------------------------------|------------------------------------|
+| Relación no lineal | Transformaciones justificadas, términos polinómicos o modelos no lineales |
+| Heterocedasticidad | Errores estándar robustos, transformación de la respuesta o modelación de la varianza |
+| Dependencia temporal | Modelos de series de tiempo o errores que consideren autocorrelación |
+| Dependencia por grupos | Errores estándar agrupados o modelos multinivel |
+| Residuos no normales | Revisar atípicos, forma funcional y distribución; considerar métodos robustos o inferencia apropiada |
+| Observaciones influyentes | Verificar datos, analizar sensibilidad y justificar el tratamiento |
+| Variables omitidas relacionadas con X | Mejorar el diseño, incorporar variables relevantes o utilizar estrategias de identificación |
+
+La solución depende de la naturaleza del problema. No se recomienda eliminar observaciones, transformar variables o cambiar de modelo únicamente para conseguir valores p superiores a 0,05.
+
+**Errores estándar robustos a heterocedasticidad**
+
+Si se detecta heterocedasticidad, una alternativa es calcular errores estándar robustos. Por ejemplo:
+
+```{r}
+# Instalar si es necesario:
+# install.packages("sandwich")
+
+library(sandwich)
+library(lmtest)
+
+coeftest(modelo,
+         vcov. = vcovHC(modelo, type = "HC1"))
+```
+
+Este procedimiento modifica la estimación de la incertidumbre de los coeficientes, pero no corrige una forma funcional incorrecta, variables omitidas ni dependencia entre observaciones.
+
+# .Predicción e intervalos
+
+Una vez estimado el modelo, se pueden obtener predicciones para valores de $X$.
+
+Es importante distinguir:
+
+- **Intervalo de confianza de la media:** estima la media condicional de $Y$ para un valor dado de $X$.
+- **Intervalo de predicción:** estima un rango para una observación individual futura; suele ser más amplio porque incorpora tanto la incertidumbre de la media como la variabilidad individual.
+
+Ejemplo:
+
+```{r}
+nuevos_municipios <- tibble(
+  horas_capacitacion = c(8, 12, 16)
+)
+
+# Intervalos de confianza para la media
+predict(modelo, nuevos_municipios,
+        interval = "confidence",
+        level = 0.95)
+
+# Intervalos de predicción individual
+predict(modelo, nuevos_municipios,
+        interval = "prediction",
+        level = 0.95)
+```
+
+Las predicciones deben realizarse preferiblemente dentro del rango observado de $X$. Extrapolar fuera de ese rango puede producir resultados poco confiables.
+
+# .Ejemplo de redacción de resultados para un informe académico
+
+Una vez obtenidos los resultados reales del análisis, la presentación puede redactarse de la siguiente manera, reemplazando los valores entre corchetes:
+
+> Se estimó un modelo de regresión lineal simple para evaluar la relación entre las horas promedio de capacitación por funcionario y el número de trámites mensuales gestionados. El modelo presentó un coeficiente de determinación de $R^2=[valor]$, lo que indica que el \[porcentaje\]% de la variabilidad muestral de la productividad administrativa queda explicado por la variable capacitación mediante la relación lineal estimada. La pendiente fue de \[valor\] (EE = \[valor\], p = \[valor\]; IC del 95% \[límite inferior, límite superior\]), lo que indica que por cada hora adicional de capacitación se estima un cambio promedio de \[valor\] trámites mensuales por funcionario. Los diagnósticos de residuos incluyeron la evaluación gráfica de linealidad, normalidad y dispersión, así como pruebas complementarias de normalidad y heterocedasticidad. Las conclusiones se limitaron a la asociación estimada y no se interpretaron como evidencia causal.
+
+En un artículo científico se deben informar el tamaño de muestra, la ecuación estimada, los coeficientes, sus errores estándar o intervalos de confianza, el $R^2$, la prueba global y los diagnósticos pertinentes.
+
+# .Actividad de aprendizaje
+
+Una entidad territorial desea mejorar la productividad de sus funcionarios encargados de la atención al ciudadano. Para ello, recopila información de 100 municipios sobre las horas promedio de capacitación por funcionario y el número promedio de trámites mensuales gestionados por funcionario.
+
+Resuelva:
+
+1.  Identifique la variable dependiente y la independiente.
+2.  Formule la pregunta de investigación y las hipótesis estadísticas.
+3.  Construya el diagrama de dispersión e interprete la relación.
+4.  Estime la ecuación de regresión lineal simple.
+5.  Interprete el intercepto y la pendiente en el contexto administrativo.
+6.  Calcule e interprete el coeficiente de determinación.
+7.  Evalúe la significancia de la pendiente y del modelo.
+8.  Examine los supuestos mediante gráficos y pruebas.
+9.  Identifique posibles observaciones influyentes.
+10. Elabore una conclusión técnica dirigida a la entidad territorial.
+
+**Preguntas de reflexión**
+
+- ¿Un coeficiente de determinación alto garantiza que el modelo sea adecuado?
+- ¿Por qué la normalidad se evalúa sobre los residuos y no necesariamente sobre X o Y?
+- ¿Qué consecuencias tiene la heterocedasticidad sobre los errores estándar convencionales?
+- ¿Por qué un valor p mayor que 0,05 no demuestra que un supuesto se cumpla?
+- ¿Qué otras variables podrían explicar la productividad de los funcionarios?
+- ¿Qué información adicional sería necesaria para sostener una conclusión causal sobre el efecto de la capacitación?
+
+# .Conclusiones
+
+La regresión lineal simple es una herramienta fundamental para el análisis cuantitativo de problemas públicos. Permite resumir la relación lineal entre una variable explicativa y una variable de respuesta, estimar cambios promedio, realizar predicciones y evaluar hipótesis.
+
+La calidad del análisis no depende exclusivamente de obtener una pendiente significativa o un coeficiente de determinación elevado. Es indispensable justificar la selección de variables, examinar la forma funcional, considerar la exogeneidad, revisar la independencia y la homocedasticidad, estudiar la distribución de los residuos y detectar observaciones influyentes.
+
+En la Administración Pública, los resultados estadísticos deben interpretarse junto con el conocimiento institucional y el contexto de política pública. Una asociación estadística puede aportar evidencia para la toma de decisiones, pero no sustituye el diseño de investigación necesario para establecer causalidad.
+
+# .Referencias bibliográficas
+
+- Fox, J. (2016). *Applied regression analysis and generalized linear models* (3rd ed.). SAGE Publications.
+- Montgomery, D. C., Peck, E. A., & Vining, G. G. (2021). *Introduction to linear regression analysis* (6th ed.). Wiley.
+- Wooldridge, J. M. (2020). *Introductory econometrics: A modern approach* (7th ed.). Cengage Learning.
+- James, G., Witten, D., Hastie, T., Tibshirani, R., & Taylor, J. (2023). *An introduction to statistical learning: With applications in R* (2nd ed.). Springer. https://doi.org/10.1007/978-3-031-38747-0
+
+# . Ejercicio
+
+Se pide como analistas de estadística que determinen si existe una relación lineal entre el precio (dólares) y el nivel semanal de ventas (miles de galones) de leche. Como el nivel de ventas varía de una semana a otra, se decide estudiar las 16 semanas del año 2009 que han transcurrido. Para ello se recogen los siguientes datos:
+
+Escriba un informe con sus respectivos cálculos (manualmente y utilizando el paquete estadístico R), en el que analice la relación de estas variables.
+
+**Leer la base de datos**
+
+```{r}
+library(readxl)
+Data1 <- read_excel("data.xlsx")
+names(Data1)[(ncol(Data1)-1):ncol(Data1)] <- c("Precio", "Ventas")
+Data1$Precio <- as.numeric(gsub(",", ".", as.character(Data1$Precio)))
+Data1$Ventas <- as.numeric(gsub(",", ".", as.character(Data1$Ventas)))
+```
+
+```{r}
+ggplot(Data1,
+       aes(x = Precio,
+           y = Ventas)) +
+  geom_point(color = "#2364AA", size = 2.5, alpha = 0.75) +
+  geom_smooth(method = "lm", se = TRUE,
+              color = "#D1495B", fill = "#F4A6A6") +
+  labs(
+    title = "Aplicación de la regresión lineal simple para analizar la relación entre el precio y las ventas de leche.",
+    subtitle = "Relación entre las ventas y el pecio semanal de leche",
+    x = "Nivel Semanal de Ventas
+miles de galones",
+    y = "Precio de Ventas dólares"
+  ) +
+  theme_minimal()
+```
+
+*Interpretación*
+
+El diagrama muestra una relación lineal negativa entre el nivel semanal de ventas de leche y su precio, lo que significa que, a medida que aumentan las ventas, el precio tiende a disminuir. La línea de regresión confirma esta tendencia inversa y evidencia una asociación lineal importante entre ambas variables, comportamiento coherente con la teoría económica de la demanda. Sin embargo, esta relación no implica necesariamente causalidad.
+
+**Estimación del modelo**
+
+```{r}
+modelo <- lm(Ventas ~ Precio, data = Data1)
+
+summary(modelo)
+```
+
+El modelo estima que por cada dólar adicional en el precio, las ventas disminuyen en promedio 10.48 miles de galones (p \< 0.001). El precio explica el 83 % de la variabilidad de las ventas (R² = 0.83).”
+
+**Coeficientes**
+
+```{r}
+install.packages("broom")
+library(broom)
+
+
+coeficientes <- tidy(modelo)
+coeficientes
+```
+
+**Resumen de ajuste**
+
+```{r}
+glance(modelo)
+```
+
+**Interpretación de la ecuación**
+
+```{r}
+b0 <- coef(modelo)[1]
+b1 <- coef(modelo)[2]
+
+cat("Ecuación estimada:\n")
+```
+
+```{r}
+cat("Y =", round(b0, 3), "+",
+    round(b1, 3), "* X\n")
+```
+
+el signo negativo de la pendiente confirma que mayores precios están asociados con menores niveles de ventas de leche, comportamiento coherente con la teoría económica de la demanda.
+
+**Gráficas de diagnóstico**
+
+```{r}
+# Cuatro gráficos diagnósticos básicos de lm()
+par(mfrow = c(2, 2))
+plot(modelo)
+```
+
+```{r}
+par(mfrow = c(1, 1))
+```
+
+los cuatro gráficos muestran un comportamiento favorable de los residuos, sin evidenciar problemas gráficos graves de linealidad, normalidad, homocedasticidad u observaciones influyentes. Por tanto, existe evidencia visual que respalda la adecuación del modelo de regresión lineal simple. No obstante, esta evaluación debe complementarse con las pruebas estadísticas correspondientes para obtener una conclusión más sólida sobre el cumplimiento de los supuestos.
+
+**Gráfico de residuos frente a valores ajustados con ggplot2**
+
+```{r}
+diagnostico <- augment(modelo)
+
+ggplot(diagnostico,
+       aes(x = .fitted, y = .resid)) +
+  geom_point(color = "#2364AA", alpha = 0.75) +
+  geom_hline(yintercept = 0, linetype = "dashed",
+             color = "#D1495B") +
+  geom_smooth(method = "loess", se = FALSE,
+              color = "darkgreen") +
+  labs(
+    title = "Residuos frente a valores ajustados",
+    x = "Valores ajustados",
+    y = "Residuos"
+  ) +
+  theme_minimal()
+```
+
+El gráfico de residuos frente a valores ajustados permite evaluar si existe una relación lineal adecuada y si se cumple el supuesto de homocedasticidad. Se observa que los residuos se distribuyen alrededor de la línea horizontal de cero; sin embargo, la línea verde de tendencia presenta una curvatura, especialmente en los extremos, lo que podría indicar cierta falta de linealidad en el modelo. Asimismo, la dispersión de los residuos parece aumentar ligeramente para los valores ajustados más elevados, por lo que conviene revisar si existe heterocedasticidad. En consecuencia, aunque el modelo presenta una distribución de residuos alrededor de cero, el gráfico sugiere posibles desviaciones del supuesto de linealidad que deben analizarse mediante pruebas estadísticas complementarias.
+
+\*Gráfico Q-Q\*\*
+
+```{r}
+ggplot(diagnostico,
+       aes(sample = .std.resid)) +
+  stat_qq(color = "#2364AA") +
+  stat_qq_line(color = "#D1495B") +
+  labs(
+    title = "Gráfico Q-Q de los residuos estudentizados",
+    x = "Cuantiles teóricos",
+    y = "Cuantiles observados"
+  ) +
+  theme_minimal()
+```
+
+El gráfico Q-Q de los residuos studentizados permite evaluar el supuesto de normalidad de los errores del modelo de regresión lineal. Se observa que la mayoría de los puntos se encuentran relativamente próximos a la línea diagonal roja, lo que indica que los residuos presentan un comportamiento aproximadamente normal. Aunque existen pequeñas desviaciones en los extremos de la distribución, estas no parecen ser demasiado pronunciadas. En consecuencia, el gráfico proporciona evidencia visual favorable para el cumplimiento del supuesto de normalidad de los residuos, aunque se recomienda complementar esta interpretación con la prueba estadística de Shapiro-Wilk.
+
+# .Pruebas estadísticas de los supuestos en R
+
+**Normalidad: Shapiro-Wilk**
+
+```{r}
+shapiro.test(residuals(modelo))
+```
+
+La prueba de Shapiro-Wilk permite evaluar el supuesto de normalidad de los residuos del modelo de regresión lineal. Los resultados muestran un estadístico W = 0,98112 y un valor p = 0,4776. Como el valor p es superior al nivel de significancia del 5 % (0,05), no se rechaza la hipótesis nula de normalidad. Por tanto, existe evidencia estadística para considerar que los residuos siguen aproximadamente una distribución normal, lo que respalda el cumplimiento del supuesto de normalidad del modelo de regresión lineal simple.
+
+**Homocedasticidad: Breusch-Pagan**
+
+```{r}
+bptest(modelo)
+```
+
+La prueba de Breusch-Pagan permite evaluar el supuesto de homocedasticidad, es decir, determinar si la varianza de los residuos del modelo de regresión se mantiene constante. Los resultados muestran un estadístico BP = 1,4306 y un valor p = 0,2317. Como el valor p es superior al nivel de significancia del 5 % (0,05), no se rechaza la hipótesis nula de homocedasticidad. Por tanto, no existe evidencia estadística suficiente para afirmar que hay heterocedasticidad en el modelo.
+
+**Independencia: Durbin-Watson**
+
+```{r}
+dwtest(modelo)
+```
+
+La prueba de Durbin-Watson permite evaluar el supuesto de independencia de los errores, identificando la posible presencia de autocorrelación en los residuos del modelo. Los resultados muestran un estadístico DW = 2,1787 y un valor p = 0,7638. Como el valor p es superior al nivel de significancia del 5 % (0,05), no se rechaza la hipótesis nula de ausencia de autocorrelación positiva. Por tanto, no existe evidencia estadística suficiente para afirmar que los residuos presentan autocorrelación positiva.
+
+**Linealidad: componente gráfico y prueba complementaria**
+
+```{r}
+car::crPlots(modelo)
+```
+
+El gráfico muestra una relación negativa entre el precio y las ventas de leche: cuando aumenta el precio, las ventas disminuyen. Aunque se observa una tendencia lineal descendente, la curva suavizada presenta pequeñas desviaciones, lo que sugiere posibles comportamientos no lineales.
+
+También puede utilizarse una prueba de especificación como Rainbow:
+
+```{r}
+lmtest::raintest(modelo)
+```
+
+La prueba Rainbow presenta un valor p = 0,6404, superior a 0,05. Por tanto, no se rechaza la hipótesis nula de linealidad. **Existe evidencia estadística favorable al cumplimiento del supuesto de linealidad del modelo.**
+
+**Observaciones influyentes**
+
+```{r}
+# Distancia de Cook
+cooks <- cooks.distance(modelo)
+
+plot(cooks,
+     type = "h",
+     main = "Distancia de Cook",
+     ylab = "Distancia de Cook",
+     xlab = "Observación")
+
+abline(h = 4/n, col = "red", lty = 2)
+```
+
+El gráfico de Distancia de Cook permite identificar observaciones que pueden ejercer influencia sobre los resultados del modelo. Se encontraron siete observaciones que superan el umbral orientativo de 4/n, destacándose la observación 37. Esto indica que dichos registros merecen una revisión adicional para determinar su influencia sobre los coeficientes estimados. Sin embargo, no significa que deban eliminarse automáticamente, ya que es necesario verificar primero la información registrada.
+
+### ¿Qué hacer cuando no se cumplen los supuestos?
+
+Cuando no se cumplen los supuestos de la regresión lineal, se pueden aplicar diferentes medidas correctivas. Por ejemplo, si los residuos no presentan una distribución aproximadamente normal, se puede considerar una transformación de las variables. Si existe heterocedasticidad, se pueden utilizar errores estándar robustos. Si se detecta autocorrelación, se deben evaluar métodos que tengan en cuenta la dependencia entre las observaciones. Además, si la relación no es lineal, se puede considerar otro tipo de modelo.
+
+Sin embargo, **en este ejercicio**, los resultados de las pruebas de Shapiro-Wilk (p = 0.4776), Breusch-Pagan (p = 0.2317), Durbin-Watson (p = 0.7638) y Rainbow (p = 0.6404) fueron superiores al nivel de significancia de 0.05. Por lo tanto, no se encontró evidencia estadísticamente significativa de incumplimiento de los supuestos evaluados y no se considera necesario aplicar medidas correctivas por estos motivos.
+
+No obstante, se recomienda revisar las observaciones identificadas mediante la distancia de Cook, ya que algunas podrían influir en los resultados del modelo.
+
+**Errores estándar robustos a heterocedasticidad**
+
+Este procedimiento permite obtener errores estándar que son menos sensibles a la presencia de heterocedasticidad.
+
+```{r}
+# Instalar si es necesario:
+# install.packages("sandwich")
+
+library(sandwich)
+library(lmtest)
+
+coeftest(modelo,
+         vcov. = vcovHC(modelo, type = "HC1"))
+```
+
+en tu ejercicio, la prueba Breusch-Pagan presentó un valor p = 0,2317, superior a 0,05. Por tanto, no se encontró evidencia estadística de heterocedasticidad. Los errores robustos pueden presentarse como un análisis complementario, pero no como una corrección necesaria del modelo.
+
+# .Predicción e intervalos
+
+La regresión lineal permite estimar el valor de las ventas semanales de leche a partir de un precio determinado.
+
+Para realizar las predicciones, se utiliza la ecuación del modelo de regresión ajustado. Además, se pueden calcular intervalos con un nivel de confianza del 95 % para expresar la incertidumbre de las estimaciones.
+
+Se consideran dos tipos de intervalos:
+
+- **Intervalo de confianza:** estima el rango en el que se encuentra el promedio de ventas para un precio determinado.
+- **Intervalo de predicción:** estima el rango en el que podrían encontrarse las ventas de una semana individual para ese precio.
+
+El intervalo de predicción suele ser más amplio porque considera la variabilidad de las ventas individuales.
+
+Ejemplo:
+
+```{r}
+# Precios para realizar las predicciones
+nuevos_datos <- data.frame(
+  Precio = c(1.20, 1.50, 1.80)
+)
+
+# Intervalos de confianza del 95 %
+predict(modelo, nuevos_datos,
+        interval = "confidence",
+        level = 0.95)
+
+# Intervalos de predicción del 95 %
+predict(modelo, nuevos_datos,
+        interval = "prediction",
+        level = 0.95)
+```
+
+De acuerdo con el modelo de regresión lineal, cuando el precio de la leche es de **1.50 dólares**, las ventas semanales estimadas son de aproximadamente **11.33 mil galones**.
+
+Para este precio, el intervalo de confianza del 95 % para el promedio de ventas se encuentra entre **10.93 y 11.73 mil galones**.
+
+Por otra parte, el intervalo de predicción del 95 % para las ventas de una semana individual se encuentra entre **8.30 y 14.36 mil galones**.
+
+Estos resultados muestran que existe incertidumbre en las predicciones y que el intervalo para una semana individual es más amplio que el intervalo para el promedio de ventas.
+
+# .Ejemplo de redacción de resultados para un informe académico
+
+De acuerdo con el modelo de regresión lineal, cuando el precio de la leche es de **1.50 dólares**, las ventas semanales estimadas son de aproximadamente **11.33 mil galones**.
+
+Para este precio, el intervalo de confianza del 95 % para el promedio de ventas se encuentra entre **10.93 y 11.73 mil galones**.
+
+Por otra parte, el intervalo de predicción del 95 % para las ventas de una semana individual se encuentra entre **8.30 y 14.36 mil galones**.
+
+Estos resultados muestran que existe incertidumbre en las predicciones y que el intervalo para una semana individual es más amplio que el intervalo para el promedio de ventas.
+
+# .Actividad de aprendizaje
+
+Se pide como analistas de estadística que determinen si existe una relación lineal entre el precio (dólares) y el nivel semanal de ventas (miles de galones) de leche. Como el nivel de ventas varía de una semana a otra, se decide estudiar las 16 semanas del año 2009 que han transcurrido.
+
+# .Conclusiones
+
+El desarrollo del ejercicio permitió determinar que existe una relación lineal negativa y estadísticamente significativa entre el precio de la leche y el nivel de ventas semanales. A partir del diagrama de dispersión y de la estimación del modelo, se observó que, cuando el precio aumenta, las ventas tienden a disminuir.
+
+Mediante el modelo de regresión lineal simple se obtuvo una pendiente de -10.4775, lo que indica que, por cada aumento de un dólar en el precio de la leche, se estima una disminución promedio de aproximadamente 10.48 mil galones en las ventas semanales. Además, el modelo presentó un coeficiente de determinación de R² = 0.8302, lo que significa que el precio permite explicar aproximadamente el 83.02 % de la variabilidad observada en las ventas dentro de la muestra analizada.
+
+Las pruebas estadísticas realizadas permitieron evaluar los principales supuestos del modelo. Los resultados de Shapiro-Wilk, Breusch-Pagan, Durbin-Watson y Rainbow presentaron valores p superiores a 0.05, por lo que no se encontró evidencia estadísticamente significativa de incumplimiento de los supuestos evaluados. Sin embargo, los gráficos mostraron pequeñas desviaciones y la distancia de Cook identificó siete observaciones que requieren revisión por su posible influencia sobre el modelo.
+
+Asimismo, se comprobó que la regresión lineal permite realizar predicciones del nivel de ventas a partir de diferentes precios. Por ejemplo, para un precio de 1.50 dólares, se estimaron ventas semanales de aproximadamente 11.33 mil galones. Los intervalos de confianza y de predicción permitieron reconocer que estas estimaciones presentan incertidumbre y que las ventas reales de una semana pueden diferir del promedio estimado.
+
+En conclusión, se cumplió el objetivo del ejercicio, ya que fue posible identificar, estimar e interpretar la relación lineal entre el precio y las ventas de leche mediante cálculos estadísticos y el programa R. El modelo constituye una herramienta útil para comprender el comportamiento de las ventas y realizar estimaciones dentro del rango de precios estudiado. No obstante, los resultados representan una asociación estadística y no permiten afirmar, por sí solos, que los cambios de precio sean la causa directa de las variaciones en las ventas.
